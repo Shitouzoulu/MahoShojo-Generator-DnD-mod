@@ -24,7 +24,9 @@ const parseAIProviders = (): AIProvider[] => {
         .map(p => ({
           ...p,
           retryCount: p.retryCount ?? 1,
-          skipProbability: p.skipProbability ?? 0
+          skipProbability: p.skipProbability ?? 0,
+          // 默认为 Google 启用 json 模式，其他为 auto
+          mode: p.mode ?? (p.type === 'google' ? 'json' : 'auto')
         }));
     } catch (error) {
       console.warn('解析 AI_PROVIDERS_CONFIG 失败，回退到简单配置:', error);
@@ -34,7 +36,7 @@ const parseAIProviders = (): AIProvider[] => {
   // 向后兼容：单个 API Key 方式
   const singleKey = process.env.AI_API_KEY;
   const singleUrl = process.env.AI_BASE_URL || 'https://api.openai.com/v1';
-  const singleModel = process.env.AI_MODEL || 'gemini-2.0-flash';
+  const singleModel = process.env.AI_MODEL || 'gemini-2.5-pro';
 
   if (singleKey) {
     return [{
@@ -44,7 +46,8 @@ const parseAIProviders = (): AIProvider[] => {
       model: singleModel,
       type: singleUrl.includes('googleapis.com') ? 'google' : 'openai',
       retryCount: 1,
-      skipProbability: 0
+      skipProbability: 0,
+      mode: singleUrl.includes('googleapis.com') ? 'json' : 'auto'
     }];
   }
 
@@ -74,7 +77,7 @@ const getDefaultModel = (): string | string[] => {
   if (providers.length > 0) {
     return providers[0].model;
   }
-  return 'gemini-2.5-flash';
+  return 'gemini-2.5-pro';
 };
 
 // 获取负载均衡策略

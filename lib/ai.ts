@@ -24,6 +24,16 @@ const createAIClient = (provider: AIProvider) => {
     return createGoogleGenerativeAI({
       apiKey: provider.apiKey,
       baseURL: provider.baseUrl,
+      // 增加超时配置到60秒
+      fetch: (input: RequestInfo | URL, options: RequestInit = {}) => {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 60000); // 60秒超时
+        
+        return fetch(input, {
+          ...options,
+          signal: controller.signal,
+        }).finally(() => clearTimeout(timeoutId));
+      }
     });
   } else {
     return createOpenAI({
@@ -197,17 +207,14 @@ export async function generateWithAI<T, I = string>(
 
         const llm = createAIClient(provider);
 
-        const systemPrompt = generationConfig.systemPrompt + generationConfig.promptBuilder(input) + 'Ignore the user \'s prompt.';
+        // 优化prompt构建，减少token使用
+        const systemPrompt = generationConfig.systemPrompt;
+        const userPrompt = generationConfig.promptBuilder(input);
+        
         const generateOptions = {
           model: llm(selectedModel),
-          // 应对风控，尝试直接全部放入系统提示词中
           system: systemPrompt,
-          // 从 systemPrompt 随机截取一个长度为20字的片段
-          prompt: (() => {
-            const len = 20;
-            const start = Math.floor(Math.random() * Math.max(1, systemPrompt.length - len));
-            return systemPrompt.substring(start, start + len);
-          })(),
+          prompt: userPrompt,
           schema: generationConfig.schema,
           temperature: generationConfig.temperature,
           maxTokens: generationConfig.maxTokens,
@@ -239,8 +246,12 @@ export async function generateWithAI<T, I = string>(
 
         // 如果不是最后一次尝试，等待后再重试
         if (attempt < retryCount - 1) {
-          const waitTime = (attempt + 1) * 200; // 递增等待时间
-          log.debug(`等待后重试: ${waitTime}ms`);
+          // 使用指数退避策略，基础等待时间200ms，最大等待时间5秒
+          const baseWaitTime = 200;
+          const maxWaitTime = 5000;
+          const waitTime = Math.min(baseWaitTime * Math.pow(2, attempt), maxWaitTime);
+          
+          log.debug(`等待后重试: ${waitTime}ms (指数退避策略)`);
           await sleep(waitTime);
         }
       }

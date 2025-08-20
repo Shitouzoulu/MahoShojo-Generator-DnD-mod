@@ -1,0 +1,24 @@
+# Node.js 代理配置示例
+# 复制此文件为 .npmrc 并根据你的代理设置修改
+
+# HTTP 代理设置
+# proxy=http://proxy-server:port
+# https-proxy=http://proxy-server:port
+
+# 如果代理需要认证
+# proxy=http://username:password@proxy-server:port
+# https-proxy=http://username:password@proxy-server:port
+
+# 不使用代理的域名（本地地址）
+# noproxy=localhost,127.0.0.1,::1
+
+# 示例配置（取消注释并修改）:
+# proxy=http://127.0.0.1:7890
+# https-proxy=http://127.0.0.1:7890
+# noproxy=localhost,127.0.0.1,::1
+
+# 常见代理端口:
+# Clash: 7890
+# V2Ray: 10809
+# Shadowsocks: 1080
+# 企业代理: 8080, 3128

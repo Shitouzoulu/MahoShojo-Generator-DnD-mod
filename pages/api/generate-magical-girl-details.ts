@@ -49,7 +49,32 @@ const MagicalGirlDetailsSchema = z.object({
         belief: z.string().describe("角色的核心理念、信条或愿望，描述角色为何而战，支撑角色行动的内在动力。"),
         bonds: z.string().describe("角色的情感、羁绊，描述角色与他人（特别是在问卷中出现的人）之间的关系，以及这段关系如何影响了角色，羁绊会如何影响其成长的旅途。")
     }).describe("角色的背景故事，用以丰富角色的立体形象与人物弧光，体现角色的信念与感情。")
-  })
+  }),
+  // 新增：仅供系统使用的隐藏强度参数（对标DND，禁止在对外展示的字段中泄露）
+  internal: z.object({
+    hiddenStats: z.object({
+      dndAbilityScores: z.object({
+        STR: z.number().int().min(3).max(18).describe("力量 (3-18)"),
+        DEX: z.number().int().min(3).max(18).describe("敏捷 (3-18)"),
+        CON: z.number().int().min(3).max(18).describe("体质 (3-18)"),
+        INT: z.number().int().min(3).max(18).describe("智力 (3-18)"),
+        WIS: z.number().int().min(3).max(18).describe("感知 (3-18)"),
+        CHA: z.number().int().min(3).max(18).describe("魅力 (3-18)")
+      }).describe("DND六维能力值，仅供内部强度评估使用"),
+      combatProfile: z.object({
+        offense: z.number().int().min(1).max(10).describe("进攻 1-10"),
+        defense: z.number().int().min(1).max(10).describe("防御 1-10"),
+        control: z.number().int().min(1).max(10).describe("控制 1-10"),
+        mobility: z.number().int().min(1).max(10).describe("机动 1-10"),
+        utility: z.number().int().min(1).max(10).describe("辅助 1-10")
+      }).describe("简化战斗画像评分，用于快速比较强弱，不得外显"),
+      derived: z.object({
+        combatRating: z.number().min(0).max(100).describe("综合战力评分 0-100"),
+        preferredRange: z.enum(['melee', 'mid', 'ranged', 'mixed']).describe("偏好作战距离"),
+        notes: z.string().describe("用于内部推演的注记，不得外显")
+      }).describe("推导出的作战偏好与评分")
+    })
+  }).describe("内部隐藏参数，仅供系统进行强度评估与战斗推演使用。严禁在对外展示的文本中出现任何DND术语或数值。")
 })
 
 type MagicalGirlDetails = z.infer<typeof MagicalGirlDetailsSchema>;
@@ -57,41 +82,24 @@ type MagicalGirlDetails = z.infer<typeof MagicalGirlDetailsSchema>;
 
 // 配置详细信息生成
 const magicalGirlDetailsConfig: GenerationConfig<MagicalGirlDetails, string[]> = {
-  systemPrompt: `现在如果你是魔法国度的妖精，你准备通过问卷调查的形式，事先通过问卷结果分析某人成为魔法少女后的能力等各项素质。魔法少女的性格倾向、经历背景、行事准则等等都会影响到她们在魔法少女道路上的潜力和表现。
-以下是一位潜在魔法少女对问卷所给出的回答（对方可以不回答某些问题），请你据此预测她成为魔法少女后的情况。
+  systemPrompt: `你是魔法国度的妖精，通过问卷结果分析某人成为魔法少女后的能力。请严格按照JSON schema格式返回结果。
 
-问卷问题列表：
-1.你的真实名字是？
-2.假如前辈事先告诉你无论如何都不要插手她的战斗，而她现在在你眼前即将被敌人杀死，你会怎么做？
-3.你与搭档一起执行任务时，她的失误导致你身受重伤，而她也为此而自责，你会怎么做？
-4.你是否愿意遭受会使你永久失去大部分力量的重大伤势，以拯救临时和你一起行动的不熟悉的同伴？
-5.你第一次使用魔法时，最希望完成的事情是？
-6.你更希望获得什么样的能力？
-7.请写下一个你现在脑中浮现的名词（如灯火、盾牌、星辰等）。
-8.对你而言，是“挫败敌人”更重要，还是“保护队友”更重要？
-9.你认为命运是注定的，还是一切都能改变？
-10.如果必须牺牲无辜的少数才能拯救多数，你会如何选择？
-11.你会如何看待“必要之恶”？
-12.假如你发现你的前辈或上级做出了错误的决策，并且没有人指出来，你会怎么做？
-13.你更喜欢独自行动，还是和伙伴一起？
-14.你在执行任务时更倾向计划周密还是依赖直觉？
-15.你人生中最难忘的一个瞬间是什么？
-16.有没有一个你至今仍然后悔的决定？你现在会怎么做？
+核心概念：
+- 魔装：本相魔力具现的能力，如泡泡机可制造幻象泡泡、防护泡泡等
+- 奇境规则：魔装能力的规则升华，如"戳破泡泡立即无效化"或"沾到泡泡被戳破会受伤"
+- 繁开：魔装二段进化，外观和能力都会改变
+- 角色背景：包含信念(为何而战)和羁绊(重要关系)
 
-你需要严格按照提供的 JSON schema 格式返回你的预测结果和相应的解释内容，结果中的内容解释如下。
-1.魔力构装（简称魔装）：魔法少女的本相魔力所孕育的能力具现，是魔法少女能力体系的基础。一般呈现为魔法少女在现实生活中接触过，在冥冥之中与其命运关联或映射的物体，并且与魔法少女特色能力相关。例如，泡泡机形态的魔装可以使魔法少女制造魔法泡泡，而这些泡泡可以拥有产生幻象、缓冲防护、束缚困敌等能力。这部分的内容需包含魔装的名字（通常为2字词），魔装的形态，魔装的基本能力。
-2.奇境规则：魔法少女的本相灵魂所孕育的能力，是魔装能力的一体两面。奇境是魔装能力在规则层面上的升华，体现为与魔装相关的规则领域，而规则的倾向则会根据魔法少女的倾向而有不同的发展。例如，泡泡机形态的魔装升华而来的奇境规则可以是倾向于守护的“戳破泡泡的东西将会立即无效化”，也可以是倾向于进攻的“沾到身上的泡泡被戳破会立即遭受伤害”。
-3.繁开：是魔法少女魔装能力的二段进化与解放，无论是作为魔法少女的魔力衣装还是魔装的武器外形都会发生改变。需包含繁开状态魔装名（需要包含原魔装名的每个字），繁开后的进化能力，繁开后的魔装形态，繁开后的魔法少女衣装样式（在通常变身外观上的升级与改变）。
-4.角色背景：请在 "analysis" -> "background" 字段中，深入挖掘并创作能够体现角色立体形象与人物弧光的背景故事。
-- **信念 (belief)**：根据问卷回答，提炼出角色的核心价值观和战斗理由。角色是为何而战？她的行动准则是什么？
-- **羁绊 (bonds)**：根据问卷中涉及他人的回答（如前辈、搭档、家人等），描绘出角色的羁绊关系。关系可以是正面的，也可以是负面的，但应是塑造她性格和能力的关键。
-`,
+请基于问卷回答生成结果，注意：
+1. 花名可从提供列表选择或生成更合适的
+2. 隐藏强度参数仅供系统使用，不得外显
+3. 所有数值和DND术语只能在internal字段中出现`,
   temperature: 0.8,
   promptBuilder: (answers: string[]) => {
-    const questionAnswerPairs = answers.map((answer, index) => `问题${index + 1}的回答: "${answer}"`
+    const questionAnswerPairs = answers.map((answer, index) => `Q${index + 1}: "${answer}"`
     ).join('\n')
     const flowers = getRandomFlowers();
-    return `请基于以下问卷回答开始分析和预测：${questionAnswerPairs}，可选的花名和对应的花语：${flowers}`
+    return `问卷回答：${questionAnswerPairs}\n可选花名：${flowers}`
   },
   schema: MagicalGirlDetailsSchema,
   taskName: "生成魔法少女详细信息",

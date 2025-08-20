@@ -65,6 +65,32 @@ const CanshouSchema = z.object({
   origin: z.string().describe('起源故事的详细阐述'),
   birthEnvironment: z.string().describe('诞生环境的详细描述'),
   researcherNotes: z.string().describe('作为魔法国度残兽研究学者的分析、预测和警告'),
+  // 新增：内部隐藏强度参数（对标DND，禁止在对外展示中出现）
+  internal: z.object({
+    hiddenStats: z.object({
+      dndAbilityScores: z.object({
+        STR: z.number().int().min(3).max(20).describe('力量 (3-20) — 残兽可允许更高上限'),
+        DEX: z.number().int().min(3).max(20).describe('敏捷 (3-20)'),
+        CON: z.number().int().min(3).max(20).describe('体质 (3-20)'),
+        INT: z.number().int().min(1).max(18).describe('智力 (1-18) — 残兽可更低'),
+        WIS: z.number().int().min(1).max(18).describe('感知 (1-18)'),
+        CHA: z.number().int().min(1).max(18).describe('魅力 (1-18)')
+      }).describe('六维能力，仅供内部强度评估使用'),
+      combatProfile: z.object({
+        offense: z.number().int().min(1).max(10),
+        defense: z.number().int().min(1).max(10),
+        control: z.number().int().min(1).max(10),
+        mobility: z.number().int().min(1).max(10),
+        utility: z.number().int().min(1).max(10)
+      }).describe('简化战斗画像评分，不得外显'),
+      derived: z.object({
+        threatLevel: z.enum(['Low', 'Moderate', 'High', 'Extreme']).describe('威胁等级（内部）'),
+        combatRating: z.number().min(0).max(120).describe('残兽综合战力评分 0-120'),
+        preferredRange: z.enum(['melee', 'mid', 'ranged', 'mixed']).describe('偏好作战距离'),
+        notes: z.string().describe('内部注记')
+      })
+    })
+  }).describe('内部隐藏参数，仅供系统进行强度评估与战斗推演使用。严禁在对外展示的文本中出现任何DND术语或数值。'),
 });
 
 type CanshouDetails = z.infer<typeof CanshouSchema>;
@@ -81,7 +107,7 @@ const canshouGenerationConfig: GenerationConfig<CanshouDetails, Record<string, s
     const answerText = Object.entries(answers)
       .map(([key, value]) => `- ${key}: ${value}`)
       .join('\n');
-    return `以下是调查员提交的问卷报告，请基于此进行分析：\n${answerText}`;
+    return `以下是调查员提交的问卷报告，请基于此进行分析：\n${answerText}\n\n【隐藏强度参数生成要求（仅供系统使用，严禁在非 internal 字段泄露）】\n1. 基于外貌、材质、附属物、攻击方式、特殊能力与进化阶段，补全 internal.hiddenStats：\n   - dndAbilityScores：六维整数（残兽上限可更高或更低，详见 schema），依据其体型、速度、耐性与智慧倾向进行评估。\n   - combatProfile：offense/defense/control/mobility/utility 各 1-10。\n   - derived：threatLevel（Low/Moderate/High/Extreme）、combatRating 0-120、preferredRange（melee/mid/ranged/mixed）、notes（推断依据）。\n2. 这些参数只写入 internal.hiddenStats，不允许在对外字段出现任何 DND 相关术语或数值。`;
   },
   schema: CanshouSchema,
   taskName: "生成残兽档案",

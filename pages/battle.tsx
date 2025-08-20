@@ -47,7 +47,7 @@ interface Combatant {
 }
 
 // 定义故事/战斗模式类型
-type BattleMode = 'classic' | 'kizuna' | 'daily';
+type BattleMode = 'classic' | 'kizuna' | 'daily' | 'real';
 
 const BattlePage: React.FC = () => {
     const router = useRouter();
@@ -653,21 +653,27 @@ const BattlePage: React.FC = () => {
                             <div className="flex items-center space-x-1 bg-gray-200 p-1 rounded-full">
                                 <button
                                     onClick={() => setBattleMode('daily')}
-                                    className={`w-1/3 py-2 text-sm font-semibold rounded-full transition-colors duration-300 ${battleMode === 'daily' ? 'bg-white text-green-600 shadow' : 'text-gray-600 hover:bg-gray-300'}`}
+                                    className={`w-1/4 py-2 text-sm font-semibold rounded-full transition-colors duration-300 ${battleMode === 'daily' ? 'bg-white text-green-600 shadow' : 'text-gray-600 hover:bg-gray-300'}`}
                                 >
                                     日常模式☕
                                 </button>
                                 <button
                                     onClick={() => setBattleMode('kizuna')}
-                                    className={`w-1/3 py-2 text-sm font-semibold rounded-full transition-colors duration-300 ${battleMode === 'kizuna' ? 'bg-white text-blue-600 shadow' : 'text-gray-600 hover:bg-gray-300'}`}
+                                    className={`w-1/4 py-2 text-sm font-semibold rounded-full transition-colors duration-300 ${battleMode === 'kizuna' ? 'bg-white text-blue-600 shadow' : 'text-gray-600 hover:bg-gray-300'}`}
                                 >
                                     羁绊模式✨
                                 </button>
                                 <button
                                     onClick={() => setBattleMode('classic')}
-                                    className={`w-1/3 py-2 text-sm font-semibold rounded-full transition-colors duration-300 ${battleMode === 'classic' ? 'bg-white text-pink-600 shadow' : 'text-gray-600 hover:bg-gray-300'}`}
+                                    className={`w-1/4 py-2 text-sm font-semibold rounded-full transition-colors duration-300 ${battleMode === 'classic' ? 'bg-white text-pink-600 shadow' : 'text-gray-600 hover:bg-gray-300'}`}
                                 >
                                     经典模式⚔️
+                                </button>
+                                <button
+                                    onClick={() => setBattleMode('real')}
+                                    className={`w-1/4 py-2 text-sm font-semibold rounded-full transition-colors duration-300 ${battleMode === 'real' ? 'bg-white text-purple-700 shadow' : 'text-gray-600 hover:bg-gray-300'}`}
+                                >
+                                    真实模拟🧮
                                 </button>
                             </div>
                             {battleMode === 'daily' && (
@@ -686,6 +692,12 @@ const BattlePage: React.FC = () => {
                                 <div className="mt-2 p-3 bg-pink-50 border border-pink-200 rounded-lg text-sm text-pink-800">
                                     <p className="font-bold">你已选择【经典模式】！</p>
                                     <p className="mt-1">经典模式：战斗结果主要基于角色的能力设定和战斗推演规则。</p>
+                                </div>
+                            )}
+                            {battleMode === 'real' && (
+                                <div className="mt-2 p-3 bg-purple-50 border border-purple-200 rounded-lg text-sm text-purple-800">
+                                    <p className="font-bold">你已选择【真实模拟模式】！</p>
+                                    <p className="mt-1">此模式将严格基于隐藏的数值与规则进行推演，但战报文本仍采用魔法少女文风；详细的规则化推演过程会作为隐藏内容附带在下载的 Markdown 文件中。</p>
                                 </div>
                             )}
                         </div>

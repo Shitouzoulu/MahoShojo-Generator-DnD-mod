@@ -19,13 +19,15 @@ export interface NewsReport {
   };
   // 新增：可选的用户引导信息字段
   userGuidance?: string;
+  // 新增：真实模拟模式下的隐藏推演日志（仅用于 Markdown 导出中隐藏附带）
+  _hiddenSimulationLog?: string;
 }
 
 interface BattleReportCardProps {
   report: NewsReport;
   onSaveImage?: (imageUrl: string) => void;
   // 战斗模式，设为可选以兼容旧功能
-  mode?: 'classic' | 'kizuna' | 'daily';
+  mode?: 'classic' | 'kizuna' | 'daily' | 'real';
 }
 
 const BattleReportCard: React.FC<BattleReportCardProps> = ({ report, onSaveImage, mode }) => {
@@ -39,6 +41,8 @@ const BattleReportCard: React.FC<BattleReportCardProps> = ({ report, onSaveImage
         return { text: '羁绊模式 ✨', logo: '/kizuna-mode.svg' };
       case 'classic':
         return { text: '经典模式 ⚔️', logo: '/classic-mode.svg' };
+      case 'real':
+        return { text: '真实模拟 🧮', logo: '/classic-mode.svg' };
       default:
         return null;
     }
@@ -101,6 +105,9 @@ const BattleReportCard: React.FC<BattleReportCardProps> = ({ report, onSaveImage
   // 处理保存为Markdown文件
   const handleSaveMarkdown = () => {
     // 新增：在Markdown中加入用户引导信息
+    const hiddenLog = (report as any)._hiddenSimulationLog as string | undefined;
+    const hiddenLogBlock = hiddenLog ? `\n<!-- HIDDEN_SIMULATION_LOG_START\n${hiddenLog}\nHIDDEN_SIMULATION_LOG_END -->` : '';
+
     const markdownContent = `
 # ${report.headline}
 **来源：${report.reporterInfo.publication} | 记者：${report.reporterInfo.name}**
@@ -125,6 +132,7 @@ ${report.userGuidance ? `
 
 ## 故事引导
 > ${report.userGuidance}` : ''}
+${hiddenLogBlock}
     `.trim();
 
     // 创建Blob对象并触发下载
